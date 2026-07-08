@@ -1,48 +1,86 @@
-import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-// Fixed Deprecation: Importing from the correct modern package
+import React, { useState } from 'react';
+import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import profilePhoto from '../assets/images/profile-photo.png';
+import { Avatar, PrimaryButton, StatRow } from '../src/components';
 
-export default function Day1Dashboard() {
+type DeveloperProfile = {
+  name: string;
+  role: string;
+  skills: string[];
+  gitHubUrl: string;
+  activeLearningGoal: string;
+};
+
+const developerProfile: DeveloperProfile = {
+  name: 'Himoneesh Sharma',
+  role: 'React Native Developer',
+  skills: ['TypeScript', 'Expo Router', 'React Native', 'GitHub'],
+  gitHubUrl: 'https://github.com/himoneesh19',
+  activeLearningGoal: 'Build polished mobile apps with Expo and TypeScript',
+};
+
+export default function DeveloperProfileScreen() {
+  const [bio, setBio] = useState('');
+  const characterCount = bio.length;
+  const isSaveDisabled = characterCount < 20;
+
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.container}>
-        <View style={styles.card}>
-          {/* Header Section */}
-          <Text style={styles.title}>🚀 Production Prep Dashboard</Text>
-          <Text style={styles.subtitle}>Day 1 Mini-Project Deliverable</Text>
+      <SafeAreaView style={styles.safeArea}>
+        <View style={styles.container}>
+          <View style={styles.card}>
+            <View style={styles.headerRow}>
+              <Avatar imageUrl={profilePhoto} size={72} />
+              <View style={styles.headerTextWrap}>
+                <Text style={styles.name}>{developerProfile.name}</Text>
+                <Text style={styles.role}>{developerProfile.role}</Text>
+              </View>
+            </View>
 
-          <View style={styles.divider} />
+            <View style={styles.divider} />
 
-          {/* Profile Info Section */}
-          <View style={styles.row}>
-            <Text style={styles.label}>Developer Name:</Text>
-            <Text style={styles.value}>Himoneesh Sharma</Text>
-          </View>
+            <StatRow label="GitHub" value={developerProfile.gitHubUrl} />
+            <StatRow label="Learning" value={developerProfile.activeLearningGoal} />
 
-          <View style={styles.row}>
-            <Text style={styles.label}>Target Platform:</Text>
-            <Text style={styles.valueTag}>Android / Physical Device</Text>
-          </View>
+            <View style={styles.divider} />
 
-          <View style={styles.divider} />
+            <Text style={styles.sectionTitle}>Skills</Text>
+            <View style={styles.skillsWrap}>
+              {developerProfile.skills.map((skill) => (
+                <View key={skill} style={styles.skillChip}>
+                  <Text style={styles.skillText}>{skill}</Text>
+                </View>
+              ))}
+            </View>
 
-          {/* Checklist Status Section */}
-          <Text style={styles.sectionHeader}>Environment Verification</Text>
+            <View style={styles.divider} />
 
-          <View style={styles.statusRow}>
-            <Text style={styles.statusIcon}>✅</Text>
-            <Text style={styles.statusText}>Node.js LTS Installed</Text>
-          </View>
+            <Text style={styles.sectionTitle}>Bio</Text>
+            <TextInput
+              style={styles.bioInput}
+              value={bio}
+              onChangeText={setBio}
+              placeholder="Tell us about your developer journey"
+              multiline
+              maxLength={160}
+            />
+            <Text style={styles.counter}>{characterCount}/160</Text>
 
-          <View style={styles.statusRow}>
-            <Text style={styles.statusIcon}>✅</Text>
-            <Text style={styles.statusText}>Expo Bundler Active</Text>
-          </View>
-
-          <View style={styles.statusRow}>
-            <Text style={styles.statusIcon}>✅</Text>
-            <Text style={styles.statusText}>Physical Phone Connected (Expo Go)</Text>
+            <View style={styles.actionsRow}>
+              <PrimaryButton
+                title="Open GitHub"
+                onPress={() => Linking.openURL(developerProfile.gitHubUrl)}
+                disabled={false}
+              />
+              <Pressable
+                onPress={() => {}}
+                disabled={isSaveDisabled}
+                style={[styles.saveButton, isSaveDisabled && styles.saveButtonDisabled]}
+              >
+                <Text style={styles.saveButtonText}>Save</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </SafeAreaView>
@@ -51,93 +89,110 @@ export default function Day1Dashboard() {
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#f8fafc',
+  },
   container: {
     flex: 1,
-    backgroundColor: '#f4f6f9',
-    alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: '#f8fafc',
   },
   card: {
     backgroundColor: '#ffffff',
-    borderRadius: 16,
-    padding: 24,
+    borderRadius: 20,
+    padding: 20,
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 380,
+    alignSelf: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 10,
+    elevation: 3,
   },
-  title: {
-    fontSize: 22,
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  headerTextWrap: {
+    flex: 1,
+  },
+  name: {
+    fontSize: 20,
     fontWeight: '700',
-    color: '#1a1f2c',
-    textAlign: 'center',
-    marginBottom: 4,
+    color: '#0f172a',
   },
-  subtitle: {
+  role: {
     fontSize: 14,
     color: '#64748b',
-    textAlign: 'center',
-    marginBottom: 16,
+    marginTop: 4,
   },
   divider: {
     height: 1,
     backgroundColor: '#e2e8f0',
-    marginVertical: 16,
+    marginVertical: 12,
   },
-  row: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  label: {
+  sectionTitle: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#64748b',
+    fontWeight: '700',
+    color: '#334155',
+    marginBottom: 8,
   },
-  value: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#0f172a',
-  },
-  valueTag: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#2563eb',
-    backgroundColor: '#eff6ff',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 6,
-    overflow: 'hidden',
-  },
-  sectionHeader: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#0f172a',
-    marginBottom: 12,
-  },
-  statusRow: {
+  skillsWrap: {
     flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#f8fafc',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  skillChip: {
+    backgroundColor: '#eff6ff',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  skillText: {
+    color: '#2563eb',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  bioInput: {
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    borderRadius: 8,
-    marginBottom: 8,
-    borderWidth: 1,
-    borderColor: '#f1f5f9',
+    minHeight: 92,
+    textAlignVertical: 'top',
+    marginBottom: 6,
   },
-  statusIcon: {
-    fontSize: 16,
-    marginRight: 10,
+  counter: {
+    color: '#64748b',
+    fontSize: 12,
+    marginBottom: 12,
+    textAlign: 'right',
   },
-  statusText: {
-    fontSize: 14,
-    fontWeight: '500',
-    color: '#334155',
+  actionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  saveButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 999,
+    backgroundColor: '#2563eb',
+    opacity: 1,
+  },
+  saveButtonDisabled: {
+    backgroundColor: '#9ca3af',
+    opacity: 0.7,
+  },
+  saveButtonText: {
+    color: '#ffffff',
+    fontWeight: '600',
   },
 });
