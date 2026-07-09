@@ -1,87 +1,194 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import profilePhoto from '../assets/images/profile-photo.png';
-import { Avatar, PrimaryButton, StatRow } from '../src/components';
+import { MetricCard } from '../src/components/MetricCard';
 
-type DeveloperProfile = {
-  name: string;
-  role: string;
-  skills: string[];
-  gitHubUrl: string;
-  activeLearningGoal: string;
+type BranchKey = 'loading' | 'empty' | 'error';
+
+type ActivityItem = {
+  id: string;
+  title: string;
+  description: string;
+  timeLabel: string;
 };
 
-const developerProfile: DeveloperProfile = {
-  name: 'Himoneesh Sharma',
-  role: 'React Native Developer',
-  skills: ['TypeScript', 'Expo Router', 'React Native', 'GitHub'],
-  gitHubUrl: 'https://github.com/himoneesh19',
-  activeLearningGoal: 'Build polished mobile apps with Expo and TypeScript',
-};
+const recentActivities: ActivityItem[] = [
+  {
+    id: '1',
+    title: 'Deployment completed',
+    description:
+      'The latest release was published successfully and all checks passed for the staging environment.',
+    timeLabel: '10 min ago',
+  },
+  {
+    id: '2',
+    title: 'Support follow-up',
+    description:
+      'A new customer escalation was routed to the product team with a detailed summary and suggested next steps.',
+    timeLabel: '1 hour ago',
+  },
+  {
+    id: '3',
+    title: 'Performance review',
+    description:
+      'The dashboard load time was reviewed again, and a small optimization plan was proposed for the next sprint.',
+    timeLabel: 'Today',
+  },
+];
 
-export default function DeveloperProfileScreen() {
-  const [bio, setBio] = useState('');
-  const characterCount = bio.length;
-  const isSaveDisabled = characterCount < 20;
+export default function DashboardScreen() {
+  const { width } = useWindowDimensions();
+  const isWide = width > 600;
+
+  const [isLoading, setIsLoading] = useState(false);
+  const [isEmpty, setIsEmpty] = useState(false);
+  const [isError, setIsError] = useState(false);
+
+  const toggleBranch = (branch: BranchKey) => {
+    if (branch === 'loading') {
+      if (isLoading) {
+        setIsLoading(false);
+      } else {
+        setIsLoading(true);
+        setIsEmpty(false);
+        setIsError(false);
+      }
+      return;
+    }
+
+    if (branch === 'empty') {
+      if (isEmpty) {
+        setIsEmpty(false);
+      } else {
+        setIsEmpty(true);
+        setIsLoading(false);
+        setIsError(false);
+      }
+      return;
+    }
+
+    if (isError) {
+      setIsError(false);
+    } else {
+      setIsError(true);
+      setIsLoading(false);
+      setIsEmpty(false);
+    }
+  };
+
+  const renderContent = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.centeredState}>
+          <ActivityIndicator size="large" color="#2563eb" />
+          <Text style={styles.stateMessage}>Loading your dashboard insights...</Text>
+        </View>
+      );
+    }
+
+    if (isError) {
+      return (
+        <View style={styles.statePanel}>
+          <Text style={styles.stateTitle}>We hit a snag</Text>
+          <Text style={styles.stateMessage}>
+            Your data could not be refreshed right now. Please retry when the connection is stable.
+          </Text>
+          <Pressable style={styles.retryButton} onPress={() => setIsError(false)}>
+            <Text style={styles.retryButtonText}>Retry</Text>
+          </Pressable>
+        </View>
+      );
+    }
+
+    if (isEmpty) {
+      return (
+        <View style={styles.statePanel}>
+          <Text style={styles.stateTitle}>No data available</Text>
+          <Text style={styles.stateMessage}>
+            Activity and metrics will appear here once the next update is ready.
+          </Text>
+        </View>
+      );
+    }
+
+    return (
+      <View style={styles.happyPath}>
+        <View style={[styles.metricBlock, isWide ? styles.metricBlockWide : styles.metricBlockStack]}>
+          <MetricCard
+            title="Revenue"
+            value="$84.2K"
+            changeText="+12.4%"
+            isPositive
+          />
+          <MetricCard
+            title="Active Users"
+            value={1280}
+            changeText="-3.2%"
+            isPositive={false}
+          />
+        </View>
+
+        <View style={styles.activitySection}>
+          <Text style={styles.sectionTitle}>Recent Activity</Text>
+          <ScrollView
+            style={styles.activityScroll}
+            contentContainerStyle={styles.activityList}
+            showsVerticalScrollIndicator={false}
+          >
+            {recentActivities.map((item) => (
+              <View key={item.id} style={styles.activityItem}>
+                <View style={styles.activityHeader}>
+                  <Text style={styles.activityTitle}>{item.title}</Text>
+                  <Text style={styles.activityTime}>{item.timeLabel}</Text>
+                </View>
+                <Text style={styles.activityDescription}>{item.description}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+    );
+  };
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
-          <View style={styles.card}>
-            <View style={styles.headerRow}>
-              <Avatar imageUrl={profilePhoto} size={72} />
-              <View style={styles.headerTextWrap}>
-                <Text style={styles.name}>{developerProfile.name}</Text>
-                <Text style={styles.role}>{developerProfile.role}</Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <StatRow label="GitHub" value={developerProfile.gitHubUrl} />
-            <StatRow label="Learning" value={developerProfile.activeLearningGoal} />
-
-            <View style={styles.divider} />
-
-            <Text style={styles.sectionTitle}>Skills</Text>
-            <View style={styles.skillsWrap}>
-              {developerProfile.skills.map((skill) => (
-                <View key={skill} style={styles.skillChip}>
-                  <Text style={styles.skillText}>{skill}</Text>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.divider} />
-
-            <Text style={styles.sectionTitle}>Bio</Text>
-            <TextInput
-              style={styles.bioInput}
-              value={bio}
-              onChangeText={setBio}
-              placeholder="Tell us about your developer journey"
-              multiline
-              maxLength={160}
-            />
-            <Text style={styles.counter}>{characterCount}/160</Text>
-
-            <View style={styles.actionsRow}>
-              <PrimaryButton
-                title="Open GitHub"
-                onPress={() => Linking.openURL(developerProfile.gitHubUrl)}
-                disabled={false}
-              />
-              <Pressable
-                onPress={() => {}}
-                disabled={isSaveDisabled}
-                style={[styles.saveButton, isSaveDisabled && styles.saveButtonDisabled]}
-              >
-                <Text style={styles.saveButtonText}>Save</Text>
-              </Pressable>
-            </View>
+          <View style={styles.header}>
+            <Text style={styles.headerTitle}>Operations Dashboard v2</Text>
+            <Text style={styles.headerSubtitle}>Interactive state-testing UI with responsive metrics.</Text>
           </View>
+
+          <View style={styles.toggleRow}>
+            <Pressable
+              style={[styles.toggleButton, isLoading && styles.toggleButtonActive]}
+              onPress={() => toggleBranch('loading')}
+            >
+              <Text style={styles.toggleButtonText}>Loading</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.toggleButton, isEmpty && styles.toggleButtonActive]}
+              onPress={() => toggleBranch('empty')}
+            >
+              <Text style={styles.toggleButtonText}>Empty</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.toggleButton, isError && styles.toggleButtonActive]}
+              onPress={() => toggleBranch('error')}
+            >
+              <Text style={styles.toggleButtonText}>Error</Text>
+            </Pressable>
+          </View>
+
+          {renderContent()}
         </View>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -95,103 +202,155 @@ const styles = StyleSheet.create({
   },
   container: {
     flex: 1,
-    justifyContent: 'center',
+    minHeight: 0,
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 16,
     backgroundColor: '#f8fafc',
   },
-  card: {
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    padding: 20,
-    width: '100%',
-    maxWidth: 380,
-    alignSelf: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+  header: {
+    marginBottom: 12,
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  headerTextWrap: {
-    flex: 1,
-  },
-  name: {
-    fontSize: 20,
-    fontWeight: '700',
+  headerTitle: {
     color: '#0f172a',
-  },
-  role: {
-    fontSize: 14,
-    color: '#64748b',
-    marginTop: 4,
-  },
-  divider: {
-    height: 1,
-    backgroundColor: '#e2e8f0',
-    marginVertical: 12,
-  },
-  sectionTitle: {
-    fontSize: 14,
+    fontSize: 24,
     fontWeight: '700',
-    color: '#334155',
-    marginBottom: 8,
   },
-  skillsWrap: {
+  headerSubtitle: {
+    marginTop: 4,
+    color: '#64748b',
+    fontSize: 14,
+  },
+  toggleRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    marginBottom: 16,
   },
-  skillChip: {
-    backgroundColor: '#eff6ff',
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  skillText: {
-    color: '#2563eb',
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  bioInput: {
+  toggleButton: {
     borderWidth: 1,
     borderColor: '#cbd5e1',
-    borderRadius: 12,
+    borderRadius: 999,
     paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 92,
-    textAlignVertical: 'top',
-    marginBottom: 6,
+    paddingVertical: 8,
+    marginRight: 8,
+    marginBottom: 8,
+    backgroundColor: '#ffffff',
   },
-  counter: {
-    color: '#64748b',
-    fontSize: 12,
-    marginBottom: 12,
-    textAlign: 'right',
+  toggleButtonActive: {
+    backgroundColor: '#dbeafe',
+    borderColor: '#60a5fa',
   },
-  actionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+  toggleButtonText: {
+    color: '#1e293b',
+    fontWeight: '600',
+  },
+  happyPath: {
+    flex: 1,
+    minHeight: 0,
+  },
+  metricBlock: {
+    flexDirection: 'column',
+    marginBottom: 16,
     gap: 12,
   },
-  saveButton: {
+  metricBlockWide: {
+    flexDirection: 'row',
+  },
+  metricBlockStack: {
+    flexDirection: 'column',
+  },
+  activitySection: {
+    flex: 1,
+    minHeight: 0,
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 16,
+    padding: 16,
+    backgroundColor: '#ffffff',
+  },
+  sectionTitle: {
+    color: '#0f172a',
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 12,
+  },
+  activityScroll: {
+    flex: 1,
+    minHeight: 0,
+  },
+  activityList: {
+    flexGrow: 1,
+    paddingBottom: 8,
+  },
+  activityItem: {
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 10,
+    backgroundColor: '#f8fafc',
+  },
+  activityHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    flexWrap: 'wrap',
+    marginBottom: 6,
+  },
+  activityTitle: {
+    color: '#0f172a',
+    fontWeight: '600',
+    flexShrink: 1,
+    marginRight: 8,
+  },
+  activityTime: {
+    color: '#64748b',
+    fontSize: 12,
+    flexShrink: 0,
+    marginTop: 2,
+  },
+  activityDescription: {
+    color: '#475569',
+    fontSize: 13,
+    lineHeight: 18,
+    flexShrink: 1,
+  },
+  centeredState: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+  },
+  statePanel: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#e2e8f0',
+    borderRadius: 16,
+    padding: 24,
+    backgroundColor: '#ffffff',
+  },
+  stateTitle: {
+    color: '#0f172a',
+    fontSize: 18,
+    fontWeight: '700',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
+  stateMessage: {
+    color: '#475569',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  retryButton: {
     paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderRadius: 999,
     backgroundColor: '#2563eb',
-    opacity: 1,
   },
-  saveButtonDisabled: {
-    backgroundColor: '#9ca3af',
-    opacity: 0.7,
-  },
-  saveButtonText: {
+  retryButtonText: {
     color: '#ffffff',
     fontWeight: '600',
   },
