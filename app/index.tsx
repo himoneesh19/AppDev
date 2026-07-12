@@ -1,3 +1,4 @@
+import { Link } from 'expo-router';
 import React, { useState } from 'react';
 import {
     ActivityIndicator,
@@ -188,6 +189,10 @@ export default function DashboardScreen() {
             </Pressable>
           </View>
 
+          <Link href="/people" style={styles.directoryLink}>
+            Open Mini Directory
+          </Link>
+
           {renderContent()}
         </View>
       </SafeAreaView>
@@ -242,6 +247,11 @@ const styles = StyleSheet.create({
   toggleButtonText: {
     color: '#1e293b',
     fontWeight: '600',
+  },
+  directoryLink: {
+    color: '#2563eb',
+    fontWeight: '700',
+    marginBottom: 16,
   },
   happyPath: {
     flex: 1,
