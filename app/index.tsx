@@ -1,169 +1,164 @@
-import { Link } from 'expo-router';
-import React, { useMemo, useState } from 'react';
+import { Link } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
+    ActivityIndicator,
     FlatList,
+    Image,
     Pressable,
     StyleSheet,
     Text,
     TextInput,
     View,
-} from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import TaskItem, { type TaskItemData } from '../src/components/TaskItem';
+} from "react-native";
+import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
+import { fetchCatalogItems, type CatalogItem } from "../src/services/api";
 
-type TaskFilter = 'all' | 'active' | 'completed';
+export default function RemoteCatalogScreen() {
+  const [items, setItems] = useState<CatalogItem[]>([]);
+  const [filteredItems, setFilteredItems] = useState<CatalogItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [searchPhrase, setSearchPhrase] = useState("");
 
-const placeholderTasks: TaskItemData[] = [
-  { id: 'task-1', title: 'Review sprint notes', isCompleted: false },
-  { id: 'task-2', title: 'Prep for stand-up', isCompleted: true },
-  { id: 'task-3', title: 'Send follow-up email', isCompleted: false },
-];
-
-const filterTabs: { key: TaskFilter; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'active', label: 'Active' },
-  { key: 'completed', label: 'Completed' },
-];
-
-export default function DailyTasksScreen() {
-  const [tasks, setTasks] = useState<TaskItemData[]>(placeholderTasks);
-  const [taskInput, setTaskInput] = useState('');
-  const [activeFilter, setActiveFilter] = useState<TaskFilter>('all');
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const trimmedInput = taskInput.trim();
-  const isOverLimit = taskInput.length > 80;
-  const isAddDisabled = trimmedInput.length === 0 || isOverLimit;
-
-  const visibleTasks = useMemo(() => {
-    switch (activeFilter) {
-      case 'active':
-        return tasks.filter((task) => !task.isCompleted);
-      case 'completed':
-        return tasks.filter((task) => task.isCompleted);
-      default:
-        return tasks;
+  // Clean fetch logic separated from UI component logic
+  const loadCatalog = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await fetchCatalogItems();
+      setItems(data);
+      setFilteredItems(data);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Failed to connect to catalog service",
+      );
+    } finally {
+      setLoading(false);
     }
-  }, [activeFilter, tasks]);
+  }, []);
 
-  const handleAddTask = () => {
-    if (isAddDisabled) {
-      return;
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  // Synchronize local filtered state with searchPhrase input changes
+  useEffect(() => {
+    if (searchPhrase.trim() === "") {
+      setFilteredItems(items);
+    } else {
+      const query = searchPhrase.toLowerCase();
+      const filtered = items.filter(
+        (item) =>
+          item.title.toLowerCase().includes(query) ||
+          item.description.toLowerCase().includes(query),
+      );
+      setFilteredItems(filtered);
     }
+  }, [searchPhrase, items]);
 
-    const newTask: TaskItemData = {
-      id: `task-${Date.now()}`,
-      title: trimmedInput,
-      isCompleted: false,
-    };
-
-    setTasks((currentTasks) => [newTask, ...currentTasks]);
-    setTaskInput('');
-  };
-
-  const handleToggleComplete = (taskId: string) => {
-    setTasks((currentTasks) =>
-      currentTasks.map((task) =>
-        task.id === taskId ? { ...task, isCompleted: !task.isCompleted } : task,
-      ),
+  // Performance-optimized list item renderer to prevent memory pressure on 8GB devices
+  const renderCatalogItem = useCallback(({ item }: { item: CatalogItem }) => {
+    return (
+      <View style={styles.card}>
+        <Image
+          source={{ uri: item.image }}
+          style={styles.cardImage}
+          resizeMode="cover"
+        />
+        <View style={styles.cardDetails}>
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {item.title}
+          </Text>
+          <Text style={styles.cardDescription} numberOfLines={2}>
+            {item.description}
+          </Text>
+          <View style={styles.cardFooter}>
+            <Text style={styles.cardPrice}>${item.price.toFixed(2)}</Text>
+            <Pressable style={styles.buyButton}>
+              <Text style={styles.buyButtonText}>View Details</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
     );
-  };
-
-  const handleDelete = (taskId: string) => {
-    setTasks((currentTasks) => currentTasks.filter((task) => task.id !== taskId));
-  };
-
-  const handleRefresh = () => {
-    setIsRefreshing(true);
-
-    window.setTimeout(() => {
-      setTasks(placeholderTasks.map((task) => ({ ...task })));
-      setTaskInput('');
-      setActiveFilter('all');
-      setIsRefreshing(false);
-    }, 1500);
-  };
+  }, []);
 
   return (
     <SafeAreaProvider>
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.container}>
+          {/* Header Layout */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>Daily Tasks</Text>
-            <Text style={styles.headerSubtitle}>A calm way to capture your day.</Text>
-            <Link href="/people" style={styles.directoryLink}>
-              Open Mini Directory
+            <View>
+              <Text style={styles.headerTitle}>Remote Catalog</Text>
+              <Text style={styles.headerSubtitle}>
+                Discover curated items instantly.
+              </Text>
+            </View>
+            <Link href="/settings" asChild>
+              <Pressable style={styles.settingsButton}>
+                <Text style={styles.settingsButtonText}>Settings</Text>
+              </Pressable>
             </Link>
           </View>
 
-          <View style={styles.inputCard}>
-            <TextInput
-              value={taskInput}
-              onChangeText={setTaskInput}
-              placeholder="Add a task for today"
-              placeholderTextColor="#94a3b8"
-              style={styles.input}
-              maxLength={80}
-            />
+          {/* Search bar (only show when not in an error/loading state with no data) */}
+          {(!loading || items.length > 0) && !error && (
+            <View style={styles.searchContainer}>
+              <TextInput
+                value={searchPhrase}
+                onChangeText={setSearchPhrase}
+                placeholder="Search catalog by title or description..."
+                placeholderTextColor="#94a3b8"
+                style={styles.searchInput}
+                clearButtonMode="while-editing"
+              />
+            </View>
+          )}
 
-            <View style={styles.inputActions}>
-              <Pressable
-                onPress={handleAddTask}
-                style={[styles.addButton, isAddDisabled && styles.addButtonDisabled]}
-                disabled={isAddDisabled}
-              >
-                <Text style={styles.addButtonText}>Add Task</Text>
+          {/* Loading View */}
+          {loading && items.length === 0 ? (
+            <View style={styles.centerContainer}>
+              <ActivityIndicator size="large" color="#6366f1" />
+              <Text style={styles.loadingText}>Fetching catalog items...</Text>
+            </View>
+          ) : error && items.length === 0 ? (
+            /* Error & Retry View */
+            <View style={styles.centerContainer}>
+              <View style={styles.errorIconContainer}>
+                <Text style={styles.errorEmoji}>⚠️</Text>
+              </View>
+              <Text style={styles.errorTitle}>Connection Failed</Text>
+              <Text style={styles.errorMessage}>{error}</Text>
+              <Pressable style={styles.retryButton} onPress={loadCatalog}>
+                <Text style={styles.retryButtonText}>Try Again</Text>
               </Pressable>
             </View>
-
-            {isOverLimit ? (
-              <Text style={styles.errorText}>Keep the task title under 80 characters.</Text>
-            ) : null}
-          </View>
-
-          <View style={styles.tabsRow}>
-            {filterTabs.map((tab) => {
-              const isActive = activeFilter === tab.key;
-
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => setActiveFilter(tab.key)}
-                  style={[styles.tabButton, isActive && styles.tabButtonActive]}
-                >
-                  <Text style={[styles.tabButtonText, isActive && styles.tabButtonTextActive]}>
-                    {tab.label}
+          ) : (
+            /* Catalog List with RAM safety configurations */
+            <FlatList
+              data={filteredItems}
+              keyExtractor={(item) => item.id}
+              renderItem={renderCatalogItem}
+              initialNumToRender={8}
+              maxToRenderPerBatch={10}
+              windowSize={5}
+              removeClippedSubviews={true}
+              showsVerticalScrollIndicator={false}
+              contentContainerStyle={styles.listContent}
+              ListEmptyComponent={
+                <View style={styles.emptyContainer}>
+                  <Text style={styles.emptyEmoji}>🔍</Text>
+                  <Text style={styles.emptyTitle}>No Items Found</Text>
+                  <Text style={styles.emptyMessage}>
+                    {`We couldn't find matches for "${searchPhrase}". Try adjusting your terms.`}
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-
-          <FlatList
-            data={visibleTasks}
-            keyExtractor={(item) => item.id}
-            renderItem={({ item }) => (
-              <TaskItem
-                task={item}
-                onToggleComplete={handleToggleComplete}
-                onDelete={handleDelete}
-              />
-            )}
-            refreshing={isRefreshing}
-            onRefresh={handleRefresh}
-            contentContainerStyle={styles.listContent}
-            showsVerticalScrollIndicator={false}
-            ListEmptyComponent={
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyStateTitle}>Nothing here yet</Text>
-                <Text style={styles.emptyStateText}>
-                  {activeFilter === 'completed'
-                    ? 'Completed tasks will appear here once you check them off.'
-                    : 'Add a task or switch filters to see your plan come to life.'}
-                </Text>
-              </View>
-            }
-          />
+                </View>
+              }
+            />
+          )}
         </View>
       </SafeAreaView>
     </SafeAreaProvider>
@@ -173,115 +168,190 @@ export default function DailyTasksScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#f4f7ff',
+    backgroundColor: "#0f172a", // Vibrant slate-900 base color
   },
   container: {
     flex: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: '#f4f7ff',
+    paddingHorizontal: 18,
+    paddingTop: 12,
   },
   header: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
     marginBottom: 16,
   },
   headerTitle: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#111827',
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#f8fafc",
+    letterSpacing: -0.5,
   },
   headerSubtitle: {
-    marginTop: 4,
+    marginTop: 2,
     fontSize: 14,
-    color: '#64748b',
+    color: "#94a3b8",
   },
-  directoryLink: {
-    marginTop: 8,
-    color: '#4f46e5',
-    fontWeight: '700',
-  },
-  inputCard: {
-    backgroundColor: '#ffffff',
-    borderRadius: 18,
-    padding: 14,
-    marginBottom: 14,
-    shadowColor: '#000',
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 2,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#dbe3f0',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 15,
-    color: '#111827',
-  },
-  inputActions: {
-    marginTop: 10,
-    alignItems: 'flex-end',
-  },
-  addButton: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 999,
-    backgroundColor: '#4f46e5',
-  },
-  addButtonDisabled: {
-    backgroundColor: '#c7d2fe',
-  },
-  addButtonText: {
-    color: '#ffffff',
-    fontWeight: '700',
-  },
-  errorText: {
-    marginTop: 8,
-    color: '#dc2626',
-    fontSize: 12,
-  },
-  tabsRow: {
-    flexDirection: 'row',
-    marginBottom: 12,
-    gap: 8,
-  },
-  tabButton: {
+  settingsButton: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 999,
-    backgroundColor: '#eef2ff',
+    borderRadius: 8,
+    backgroundColor: "#1e293b",
+    borderWidth: 1,
+    borderColor: "#334155",
   },
-  tabButtonActive: {
-    backgroundColor: '#4f46e5',
+  settingsButtonText: {
+    color: "#e2e8f0",
+    fontSize: 13,
+    fontWeight: "600",
   },
-  tabButtonText: {
-    color: '#4338ca',
-    fontWeight: '700',
+  searchContainer: {
+    marginBottom: 16,
   },
-  tabButtonTextActive: {
-    color: '#ffffff',
+  searchInput: {
+    backgroundColor: "#1e293b",
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: "#f8fafc",
+    borderWidth: 1,
+    borderColor: "#334155",
   },
   listContent: {
-    paddingBottom: 16,
+    paddingBottom: 24,
   },
-  emptyState: {
-    marginTop: 16,
-    padding: 18,
+  card: {
+    flexDirection: "row",
+    backgroundColor: "#1e293b",
     borderRadius: 16,
-    backgroundColor: '#ffffff',
-    alignItems: 'center',
+    marginBottom: 14,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "#334155",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
   },
-  emptyStateTitle: {
+  cardImage: {
+    width: 100,
+    height: 100,
+    backgroundColor: "#0f172a",
+  },
+  cardDetails: {
+    flex: 1,
+    padding: 12,
+    justifyContent: "space-between",
+  },
+  cardTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#111827',
+    fontWeight: "700",
+    color: "#f8fafc",
+    marginBottom: 4,
+  },
+  cardDescription: {
+    fontSize: 13,
+    color: "#94a3b8",
+    lineHeight: 18,
+    marginBottom: 8,
+  },
+  cardFooter: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  cardPrice: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#818cf8",
+  },
+  buyButton: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    backgroundColor: "#4f46e5",
+    borderRadius: 8,
+  },
+  buyButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  centerContainer: {
+    flex: 0.7,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+  loadingText: {
+    marginTop: 14,
+    color: "#94a3b8",
+    fontSize: 15,
+  },
+  errorIconContainer: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: "#7f1d1d",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: "#b91c1c",
+  },
+  errorEmoji: {
+    fontSize: 26,
+  },
+  errorTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#f8fafc",
     marginBottom: 6,
   },
-  emptyStateText: {
+  errorMessage: {
     fontSize: 14,
-    color: '#64748b',
-    textAlign: 'center',
+    color: "#cbd5e1",
+    textAlign: "center",
     lineHeight: 20,
+    marginBottom: 20,
+  },
+  retryButton: {
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    backgroundColor: "#ef4444",
+    borderRadius: 999,
+    shadowColor: "#ef4444",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  retryButtonText: {
+    color: "#ffffff",
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  emptyContainer: {
+    paddingVertical: 40,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  emptyEmoji: {
+    fontSize: 36,
+    marginBottom: 12,
+  },
+  emptyTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#f8fafc",
+    marginBottom: 6,
+  },
+  emptyMessage: {
+    fontSize: 14,
+    color: "#94a3b8",
+    textAlign: "center",
+    lineHeight: 20,
+    paddingHorizontal: 20,
   },
 });
