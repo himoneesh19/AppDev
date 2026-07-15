@@ -1,10 +1,4 @@
-export interface CatalogItem {
-  id: string;
-  title: string;
-  price: number;
-  description: string;
-  image: string;
-}
+import { type CatalogItem } from "./types";
 
 interface DummyProduct {
   id: number;
@@ -45,7 +39,6 @@ export async function fetchCatalogItems(): Promise<CatalogItem[]> {
       image: item.thumbnail || "",
     }));
   } catch (error) {
-    // Surface descriptive error messages for presentation layer retry mechanism
     if (error instanceof Error) {
       throw error;
     }
