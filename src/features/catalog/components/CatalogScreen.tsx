@@ -105,9 +105,16 @@ export function CatalogScreen() {
       {/* Navigation Shortcuts */}
       <View style={styles.shortcutRow}>
         <Link href="/people" asChild>
-          <Pressable style={styles.shortcutButton}>
+          <Pressable style={[styles.shortcutButton, { marginRight: 8 }]}>
             <Ionicons name="people-outline" size={14} color="#818cf8" style={{ marginRight: 4 }} />
             <Text style={styles.shortcutButtonText}>Team Directory</Text>
+          </Pressable>
+        </Link>
+
+        <Link href={"/(protected)/dashboard" as any} asChild>
+          <Pressable style={styles.shortcutButton}>
+            <Ionicons name="shield-checkmark-outline" size={14} color="#34d399" style={{ marginRight: 4 }} />
+            <Text style={[styles.shortcutButtonText, { color: '#34d399' }]}>Dashboard</Text>
           </Pressable>
         </Link>
       </View>
