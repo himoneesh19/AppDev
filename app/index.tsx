@@ -1,9 +1,10 @@
 import React, { useEffect } from "react";
-import { StyleSheet, View, Text, FlatList, ActivityIndicator, StatusBar } from "react-native";
+import { StyleSheet, View, Text, FlatList, ActivityIndicator, StatusBar, TouchableOpacity } from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import * as SplashScreen from 'expo-splash-screen';
 import { useCustomFonts } from "../src/hooks/useCustomFonts";
 import { MediaCard } from "../src/components/MediaCard";
+import { Link } from 'expo-router';
 
 // Prevent the native splash screen from auto-hiding before asset loading is complete
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -71,8 +72,17 @@ export default function MediaFeedScreen() {
         
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.headerTitle}>Media Stream</Text>
-          <Text style={styles.headerSubtitle}>React Native Internship Training - Day 9</Text>
+          <View style={styles.headerTitleRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.headerTitle}>Media Stream</Text>
+              <Text style={styles.headerSubtitle}>React Native Internship Training - Day 10</Text>
+            </View>
+            <Link href="/debug-lab" asChild>
+              <TouchableOpacity style={styles.debugButton} activeOpacity={0.8}>
+                <Text style={styles.debugButtonText}>Debug Lab 🧪</Text>
+              </TouchableOpacity>
+            </Link>
+          </View>
         </View>
 
         {/* FlatList Feed */}
@@ -118,6 +128,23 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#1e293b",
   },
+  headerTitleRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    gap: 12,
+  },
+  debugButton: {
+    backgroundColor: "#6366f1", // Indigo 500
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+  },
+  debugButtonText: {
+    color: "#ffffff",
+    fontSize: 12,
+    fontWeight: "600",
+  },
   headerTitle: {
     fontFamily: "Inter-Bold",
     fontSize: 28,
@@ -134,3 +161,4 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
 });
+

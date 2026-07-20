@@ -32,8 +32,10 @@ function AppNavigator() {
       <Stack.Screen name="people/index" options={{ title: 'Team Directory' }} />
       <Stack.Screen name="people/[id]" options={{ title: 'Profile' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack.Screen name="debug-lab" options={{ title: 'Debug Lab' }} />
       <Stack.Screen name="+not-found" options={{ title: 'Page Not Found' }} />
     </Stack>
+
   );
 }
 
