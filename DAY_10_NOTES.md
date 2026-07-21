@@ -1,65 +1,47 @@
-# Day 10 Notes: Expo Unit Testing with Jest
+# Day 10 Notes: Build Debug Lab & Diagnostics Setup
 
-Today's focus was on setting up Jest and React Native Testing Library (RNTL) in an Expo workspace, implementing validation utilities, building reusable UI components, and writing unit tests to verify their functionality.
-
----
-
-## 1. Environment & Configuration Setup
-
-### Dependencies Installed
-- **Jest**: Core testing runner. (`jest`, `@types/jest`)
-- **Jest Expo Preset**: Configures Jest for the React Native/Expo environment. (`jest-expo`)
-- **React Native Testing Library**: Simplifies testing React Native components. (`@testing-library/react-native`)
-- **Test Renderers**: `react-test-renderer` and `test-renderer` for component rendering assertion.
-
-### Configuration (`package.json`)
-```json
-{
-  "scripts": {
-    "test": "jest"
-  },
-  "jest": {
-    "preset": "jest-expo"
-  }
-}
-```
+Today's focus was on implementing advanced debugging capabilities, error handling structures, a dedicated **Debug Lab**, and establishing standardized QA bug report formatting.
 
 ---
 
-## 2. Utility Validation Testing
-* **File**: `src/utils/validation.ts`
-* **Test File**: `src/utils/__tests__/validation.test.ts`
+## 1. Reusable Error Boundary
+* **File**: `src/components/ErrorBoundary.tsx`
 
-### Function: `validateTaskTitle`
-Checks task title inputs under three rules:
-1. Cannot be empty or whitespace-only.
-2. Cannot exceed 80 characters.
-3. Valid otherwise.
+We implemented a custom, robust React class-based `ErrorBoundary` component to capture render-time JavaScript exceptions in child sub-trees.
 
-### Test Cases
-- Empty strings (`""`) and whitespace-only (`"   "`) return invalid with error message `"Task title cannot be empty."`.
-- Long titles (> 80 characters) return invalid with error message `"Task title cannot exceed 80 characters."`.
-- Valid title strings return `{ isValid: true }`.
+### Key Features:
+- **Error Interception**: Uses lifecycle methods `getDerivedStateFromError` and `componentDidCatch` to intercept render crashes gracefully.
+- **Graceful Fallback UI**: Displays an interactive safety screen with error details (name, error message) and localized component stack trace instead of crashing the entire application.
+- **State Recovery**: Features a `"Try Again"` button to reset the boundary's error state, allowing components to attempt re-rendering once the issue is mitigated.
 
 ---
 
-## 3. Component Integration & Testing
-* **File**: `src/components/TaskBadge.tsx`
-* **Test File**: `src/components/__tests__/TaskBadge.test.tsx`
+## 2. Debug Lab Environment
+* **File**: `app/debug-lab.tsx`
 
-### Component: `TaskBadge`
-A simple button wrapper using `TouchableOpacity` and `Text` displaying a label. Includes a `testID` identifier for testing.
+Created a testing screen accessible via the header of the main application feed. It demonstrates four controlled failure and fallback scenarios:
 
-### Test Cases
-- **Rendering**: Verifies the text label renders correctly on screen using `getByText`.
-- **Interaction**: Mocks the callback using `jest.fn()`, simulates a user tap using `fireEvent.press` on the `testID="task-badge-button"`, and asserts that the mock function is called exactly once.
+1. **Scenario 1: JS Render Error (Error Boundary)**:
+   - Employs a `CrashyComponent` designed to read nested properties of `undefined`.
+   - Wrapped inside the custom `<ErrorBoundary>` component to show the fallback screen and reset behavior.
+2. **Scenario 2: Failed Network Request**:
+   - Triggers an asynchronous `fetch` call to a non-existent endpoint (404 status).
+   - Handles the error using an inline warning banner displaying HTTP status code and description without crashing.
+3. **Scenario 3: Environment Variable Check**:
+   - Asserts the availability of `EXPO_PUBLIC_API_URL` dynamically using `process.env` and alerts status.
+4. **Scenario 4: Asset Error Handling**:
+   - Requests a broken remote image URL using `expo-image`.
+   - Utilizes a local fallback image (`react-logo.png`) as a placeholder automatically.
 
 ---
 
-## 4. Run Commands
+## 3. Standardized Bug Reporting
+* **File**: `BUG_REPORT.md`
 
-To run all Jest test suites:
-```bash
-npm test
-```
-*Result: 2 Test Suites passed, 5 tests total.*
+Created a comprehensive, structured template documenting the JS rendering crash observed in Scenario 1 of the Debug Lab. 
+
+### Structure:
+- **Environment**: Device details, OS version, Expo SDK version, build type.
+- **Reproduction**: Step-by-step guidance on how to trigger the failure.
+- **Behavior logs**: Expected behavior vs actual crash stack traces.
+- **Root Cause & Fix**: Technical explanation of why the crash occurred (undefined property access) and the resolution using Error Boundary integration.

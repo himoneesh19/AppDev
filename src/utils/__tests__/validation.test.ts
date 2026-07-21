@@ -21,7 +21,7 @@ describe("validateTaskTitle Utility", () => {
   });
 
   it("should return valid for a proper title", () => {
-    expect(validateTaskTitle("Complete Day 10 Unit Testing")).toEqual({
+    expect(validateTaskTitle("Complete Day 11 Unit Testing")).toEqual({
       isValid: true,
     });
   });
