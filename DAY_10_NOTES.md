@@ -1,38 +1,65 @@
-# Day 10: Debug Lab, Controlled Failure Scenarios, & React Error Boundaries in Expo
+# Day 10 Notes: Expo Unit Testing with Jest
 
-## Overview
-Today's training focuses on implementing defense-in-depth debugging patterns and graceful error recovery systems. We built a dedicated "Debug Lab" workspace, simulating controlled client/server failures, and introduced a reusable React Error Boundary to catch render-time exceptions.
-
-Key architectural and debugging components implemented:
-1. **Interactive Failure Simulator (Debug Lab)**: A testing dashboard to manually trigger rendering crashes, simulated network request failures, missing environment flags, and image loading errors.
-2. **Graceful React Error Boundary**: A component utilizing React lifecycle hooks (`getDerivedStateFromError` and `componentDidCatch`) to intercept runtime UI exceptions and display localized recovery options.
-3. **Comprehensive Incident Logging (Bug Report)**: A detailed system post-mortem tracing a critical null property access crash and outlining its resolution.
+Today's focus was on setting up Jest and React Native Testing Library (RNTL) in an Expo workspace, implementing validation utilities, building reusable UI components, and writing unit tests to verify their functionality.
 
 ---
 
-## 1. Interactive Failure Simulator (Debug Lab)
+## 1. Environment & Configuration Setup
 
-To test the application's resilience under unstable operating conditions, we built a testing dashboard at `app/debug-lab.tsx`:
-- **JS Render Crash Trigger**: Toggles a state that renders a component designed to read property attributes of `undefined`.
-- **API Failure Simulator**: Fires network requests targeting intentionally invalid remote resources to verify HTTP status handlers (specifically catching 404 responses).
-- **Environment Checks**: Verifies public configuration variable availability (`EXPO_PUBLIC_API_URL`) and triggers Native System Alerts based on verification.
-- **Asset Fallback Trigger**: Enforces loading of broken file paths or images to evaluate fallback renders.
+### Dependencies Installed
+- **Jest**: Core testing runner. (`jest`, `@types/jest`)
+- **Jest Expo Preset**: Configures Jest for the React Native/Expo environment. (`jest-expo`)
+- **React Native Testing Library**: Simplifies testing React Native components. (`@testing-library/react-native`)
+- **Test Renderers**: `react-test-renderer` and `test-renderer` for component rendering assertion.
+
+### Configuration (`package.json`)
+```json
+{
+  "scripts": {
+    "test": "jest"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  }
+}
+```
 
 ---
 
-## 2. Reusable React Error Boundary
+## 2. Utility Validation Testing
+* **File**: `src/utils/validation.ts`
+* **Test File**: `src/utils/__tests__/validation.test.ts`
 
-To prevent unexpected Javascript crashes from breaking the global application state:
-- **Location**: `src/components/ErrorBoundary.tsx`
-- **Mechanism**: Implements class-based lifecycle interceptors:
-  - `getDerivedStateFromError`: Updates state parameters (`hasError: true`) to swap out broken view hierarchies for standard fallback displays.
-  - `componentDidCatch`: Catches error stack traces and logs details down to terminal/console collectors.
-- **UI Recovery Block**: Renders a stylized fallback block featuring the error name/message, component stack trace, and a "Try Again" trigger to reset context.
+### Function: `validateTaskTitle`
+Checks task title inputs under three rules:
+1. Cannot be empty or whitespace-only.
+2. Cannot exceed 80 characters.
+3. Valid otherwise.
+
+### Test Cases
+- Empty strings (`""`) and whitespace-only (`"   "`) return invalid with error message `"Task title cannot be empty."`.
+- Long titles (> 80 characters) return invalid with error message `"Task title cannot exceed 80 characters."`.
+- Valid title strings return `{ isValid: true }`.
 
 ---
 
-## 3. Incident Logging & Bug Report
+## 3. Component Integration & Testing
+* **File**: `src/components/TaskBadge.tsx`
+* **Test File**: `src/components/__tests__/TaskBadge.test.tsx`
 
-We created a structured bug report template at `BUG_REPORT.md`:
-- **Purpose**: Defines standard protocols for documenting crashes.
-- **Components Traced**: Captures exact environmental variables, detailed stack traces, expected vs actual behaviors, root cause diagnoses, and mitigation instructions.
+### Component: `TaskBadge`
+A simple button wrapper using `TouchableOpacity` and `Text` displaying a label. Includes a `testID` identifier for testing.
+
+### Test Cases
+- **Rendering**: Verifies the text label renders correctly on screen using `getByText`.
+- **Interaction**: Mocks the callback using `jest.fn()`, simulates a user tap using `fireEvent.press` on the `testID="task-badge-button"`, and asserts that the mock function is called exactly once.
+
+---
+
+## 4. Run Commands
+
+To run all Jest test suites:
+```bash
+npm test
+```
+*Result: 2 Test Suites passed, 5 tests total.*
