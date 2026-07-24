@@ -1,10 +1,18 @@
+import { Link } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
-import { StyleSheet, View, Text, FlatList, ActivityIndicator, StatusBar, TouchableOpacity } from "react-native";
+import {
+  ActivityIndicator,
+  FlatList,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
-import * as SplashScreen from 'expo-splash-screen';
-import { useCustomFonts } from "../src/hooks/useCustomFonts";
 import { MediaCard } from "../src/components/MediaCard";
-import { Link } from 'expo-router';
+import { useCustomFonts } from "../src/hooks/useCustomFonts";
 
 // Prevent the native splash screen from auto-hiding before asset loading is complete
 SplashScreen.preventAutoHideAsync().catch(() => {
@@ -23,23 +31,28 @@ const FEED_DATA: FeedItem[] = [
   {
     id: "1",
     title: "Retro Gaming Setup",
-    description: "Immersive slate workstation with mechanical keyboard, matching peripherals, and high-refresh ambient display.",
+    description:
+      "Immersive slate workstation with mechanical keyboard, matching peripherals, and high-refresh ambient display.",
     localImage: require("../assets/images/react-logo.png"),
-    remoteUrl: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=60",
+    remoteUrl:
+      "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=60",
   },
   {
     id: "2",
     title: "Faulty Endpoint Demo",
-    description: "Testing strict fallbacks and layouts with an intentionally broken image link to ensure UI resilience.",
+    description:
+      "Testing strict fallbacks and layouts with an intentionally broken image link to ensure UI resilience.",
     localImage: require("../assets/images/profile-photo.png"),
     remoteUrl: "https://invalid-image-domain.xyz/pic.jpg", // Broken URL
   },
   {
     id: "3",
     title: "Minimalist Workspace",
-    description: "Clean aesthetic featuring monochrome accessories, natural lighting, and warm wooden desktop accents.",
+    description:
+      "Clean aesthetic featuring monochrome accessories, natural lighting, and warm wooden desktop accents.",
     localImage: require("../assets/images/favicon.png"),
-    remoteUrl: "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=600&auto=format&fit=crop&q=60",
+    remoteUrl:
+      "https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?w=600&auto=format&fit=crop&q=60",
   },
 ];
 
@@ -69,13 +82,27 @@ export default function MediaFeedScreen() {
     <SafeAreaProvider>
       <SafeAreaView style={styles.safeArea} edges={["top", "left", "right"]}>
         <StatusBar barStyle="light-content" backgroundColor="#0f172a" />
-        
+
+        <Text
+          style={{
+            fontSize: 18,
+            color: "green",
+            fontWeight: "bold",
+            textAlign: "center",
+            marginVertical: 10,
+          }}
+        >
+          🚀 EAS Update Live Test (Day 14)
+        </Text>
+
         {/* Header */}
         <View style={styles.header}>
           <View style={styles.headerTitleRow}>
             <View style={{ flex: 1 }}>
               <Text style={styles.headerTitle}>Media Stream</Text>
-              <Text style={styles.headerSubtitle}>React Native Internship Training - Day 10</Text>
+              <Text style={styles.headerSubtitle}>
+                React Native Internship Training - Day 10
+              </Text>
             </View>
             <Link href="/debug-lab" asChild>
               <TouchableOpacity style={styles.debugButton} activeOpacity={0.8}>
@@ -161,4 +188,3 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
 });
-
