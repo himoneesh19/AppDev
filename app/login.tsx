@@ -54,7 +54,7 @@ export default function LoginScreen() {
       } else {
         setError('Login failed. Please check your credentials.');
       }
-    } catch (e) {
+    } catch {
       setError('An unexpected error occurred. Please try again.');
     } finally {
       setSubmitting(false);
