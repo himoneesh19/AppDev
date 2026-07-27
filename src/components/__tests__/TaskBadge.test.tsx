@@ -1,6 +1,6 @@
 import { fireEvent, render } from "@testing-library/react-native";
 import React from "react";
-import TaskBadge from "../TaskBadge";
+import { TaskBadge } from "../TaskBadge";
 
 describe("TaskBadge Component", () => {
   it("renders the label correctly", async () => {
